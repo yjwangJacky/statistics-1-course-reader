@@ -31,6 +31,7 @@ jobs:
           mkdir -p _site
           cp index.html _site/index.html
           cp statistics-course-standalone.html _site/statistics-course-standalone.html
+          cp -R assets _site/assets
           touch _site/.nojekyll
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
