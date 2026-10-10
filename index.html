@@ -128,6 +128,21 @@
     .frac > span:last-child { padding:.1em .25em 0; }
     .math-display sub,.math-display sup,.math-inline sub,.math-inline sup { font-size:.68em; line-height:0; }
     .overline { text-decoration:overline; text-decoration-thickness:1px; }
+    .bvn-explorer { margin:30px 0 35px; padding:clamp(17px,3vw,27px); border:1px solid #b8dce3; border-radius:18px; color:#123545; background:linear-gradient(135deg,#e8f7f9 0%,#fdfefe 58%,#eaf3fb 100%); box-shadow:0 13px 28px rgba(14,91,112,.10); font-family:ui-sans-serif,"Microsoft JhengHei",sans-serif; }
+    .bvn-explorer h2 { margin:0 0 7px; padding:0; border:0; color:#0b5268; font-size:clamp(21px,3vw,26px); }
+    .bvn-explorer > p { margin:.45em 0 16px; color:#426873; font-size:14px; line-height:1.65; }
+    .bvn-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(230px,.85fr); gap:20px; align-items:start; }
+    .bvn-plot-wrap { position:relative; min-height:320px; border:1px solid #b9dbe2; border-radius:13px; overflow:hidden; background:#fff; }
+    .bvn-plot { display:block; width:100%; height:auto; min-height:320px; touch-action:none; }
+    .bvn-plot-note { position:absolute; right:10px; bottom:9px; padding:4px 8px; border-radius:999px; color:#386977; background:rgba(255,255,255,.82); font-size:11px; }
+    .bvn-controls { display:grid; gap:10px; }
+    .bvn-control { display:grid; grid-template-columns:1fr auto; gap:4px 10px; align-items:center; padding:9px 11px; border:1px solid rgba(47,132,151,.20); border-radius:10px; background:rgba(255,255,255,.76); }
+    .bvn-control label { color:#164e60; font-size:13px; font-weight:750; }
+    .bvn-control output { min-width:42px; color:#08718b; font-family:ui-monospace,Consolas,monospace; font-size:13px; font-weight:800; text-align:right; }
+    .bvn-control input { grid-column:1 / -1; width:100%; accent-color:#167f98; }
+    .bvn-insight { margin:4px 0 0; padding:12px; border-radius:11px; color:#234e5b; background:#dff1f4; font-size:13px; line-height:1.65; }
+    .bvn-formula { margin:0; padding:10px; overflow:auto; border-radius:10px; color:#0b5e74; background:#edf8fa; font-family:ui-monospace,Consolas,monospace; font-size:12px; line-height:1.55; white-space:pre-wrap; }
+    @media (max-width:760px) { .bvn-layout { grid-template-columns:1fr; } .bvn-plot-wrap,.bvn-plot { min-height:275px; } }
     .article table { width:100%; margin:21px 0; border-collapse:collapse; font-family:ui-sans-serif,"Microsoft JhengHei",sans-serif; font-size:14px; }
     .article th { color:white; background:#17657b; }
     .article th,.article td { padding:10px 11px; border:1px solid var(--line); text-align:left; vertical-align:top; }
@@ -323,8 +338,59 @@
       document.querySelectorAll('[data-section]').forEach(btn=>btn.addEventListener('click',()=>{document.getElementById(btn.dataset.section)?.scrollIntoView({behavior:'smooth'});toggleMenu(false);}));
       document.querySelectorAll('[data-toggle-section]').forEach(btn=>btn.addEventListener('click',()=>{state.sectionOpen=!state.sectionOpen;renderNav();}));
     }
+    function mountBivariateNormalExplorer(){
+      if(state.chapter?.number!=='04')return;
+      const article=byId('article');
+      const section=document.createElement('section');
+      section.className='bvn-explorer';
+      section.setAttribute('aria-labelledby','bvn-title');
+      section.innerHTML=`
+        <h2 id="bvn-title">互動圖｜二元常態分配的中心、分散與相關</h2>
+        <p>拖曳六個滑桿，觀察同一組標準常態亂數如何因為參數不同而移動、拉伸或傾斜。淡藍橢圓標示約 2 個標準差的資料範圍，十字記號是平均數的位置。</p>
+        <div class="bvn-layout">
+          <div class="bvn-plot-wrap"><canvas class="bvn-plot" width="720" height="410" role="img" aria-label="可調整參數的二元常態分配散佈圖"></canvas><span class="bvn-plot-note">每次調整均使用相同亂數樣本</span></div>
+          <div class="bvn-controls" aria-label="二元常態分配參數">
+            <div class="bvn-control"><label for="bvn-mux">X 平均數 μₓ</label><output id="bvn-mux-value">0.0</output><input id="bvn-mux" type="range" min="-5" max="5" value="0" step="0.5"></div>
+            <div class="bvn-control"><label for="bvn-muy">Y 平均數 μᵧ</label><output id="bvn-muy-value">0.0</output><input id="bvn-muy" type="range" min="-5" max="5" value="0" step="0.5"></div>
+            <div class="bvn-control"><label for="bvn-sx">X 標準差 σₓ</label><output id="bvn-sx-value">1.0</output><input id="bvn-sx" type="range" min="0.3" max="3" value="1" step="0.1"></div>
+            <div class="bvn-control"><label for="bvn-sy">Y 標準差 σᵧ</label><output id="bvn-sy-value">1.0</output><input id="bvn-sy" type="range" min="0.3" max="3" value="1" step="0.1"></div>
+            <div class="bvn-control"><label for="bvn-rho">相關係數 ρ</label><output id="bvn-rho-value">0.00</output><input id="bvn-rho" type="range" min="-0.95" max="0.95" value="0" step="0.05"></div>
+            <button class="btn" type="button" id="bvn-reset">重設參數</button>
+            <p class="bvn-insight" id="bvn-insight" aria-live="polite"></p>
+            <pre class="bvn-formula" aria-label="生成公式">X = μₓ + σₓZ₁
+Y = μᵧ + σᵧ(ρZ₁ + √(1−ρ²)Z₂)</pre>
+          </div>
+        </div>`;
+      article.prepend(section);
+      const canvas=section.querySelector('.bvn-plot'),ctx=canvas.getContext('2d');
+      let seed=20261010;
+      const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return(seed+0.5)/4294967296;};
+      const sample=[];
+      for(let i=0;i<260;i+=2){const u=Math.max(rand(),1e-9),v=rand(),radius=Math.sqrt(-2*Math.log(u)),angle=2*Math.PI*v;sample.push([radius*Math.cos(angle),radius*Math.sin(angle)],[radius*Math.cos(angle+Math.PI),radius*Math.sin(angle+Math.PI)]);}
+      const get=id=>Number(section.querySelector(`#${id}`).value),value=id=>section.querySelector(`#${id}-value`);
+      const draw=()=>{
+        const mux=get('bvn-mux'),muy=get('bvn-muy'),sx=get('bvn-sx'),sy=get('bvn-sy'),rho=get('bvn-rho');
+        value('bvn-mux').textContent=mux.toFixed(1);value('bvn-muy').textContent=muy.toFixed(1);value('bvn-sx').textContent=sx.toFixed(1);value('bvn-sy').textContent=sy.toFixed(1);value('bvn-rho').textContent=rho.toFixed(2);
+        const width=canvas.width,height=canvas.height,pad=48,rangeX=Math.max(6,Math.abs(mux)+4*sx),rangeY=Math.max(6,Math.abs(muy)+4*sy);
+        const px=x=>pad+(x+rangeX)/(2*rangeX)*(width-2*pad),py=y=>height-pad-(y+rangeY)/(2*rangeY)*(height-2*pad);
+        ctx.clearRect(0,0,width,height);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);
+        ctx.lineWidth=1;ctx.strokeStyle='#e2eef1';ctx.fillStyle='#6b8790';ctx.font='12px ui-sans-serif, sans-serif';
+        for(let i=-3;i<=3;i++){const x=i*rangeX/3,y=i*rangeY/3;ctx.beginPath();ctx.moveTo(px(x),pad);ctx.lineTo(px(x),height-pad);ctx.moveTo(pad,py(y));ctx.lineTo(width-pad,py(y));ctx.stroke();if(i!==0){ctx.fillText(x.toFixed(1),px(x)-12,height-pad+19);ctx.fillText(y.toFixed(1),9,py(y)+4);}}
+        ctx.strokeStyle='#739ca7';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(px(0),pad);ctx.lineTo(px(0),height-pad);ctx.moveTo(pad,py(0));ctx.lineTo(width-pad,py(0));ctx.stroke();
+        const covariance=rho*sx*sy,angle=.5*Math.atan2(2*covariance,sx*sx-sy*sy),trace=sx*sx+sy*sy,spread=Math.sqrt(Math.max(0,(sx*sx-sy*sy)**2+4*covariance*covariance)),major=Math.sqrt((trace+spread)/2)*2,minor=Math.sqrt(Math.max(0,(trace-spread)/2))*2;
+        ctx.save();ctx.translate(px(mux),py(muy));ctx.rotate(-angle);ctx.beginPath();ctx.ellipse(0,0,Math.abs(px(mux+major)-px(mux)),Math.abs(py(muy+minor)-py(muy)),0,0,2*Math.PI);ctx.fillStyle='rgba(57,166,189,.10)';ctx.fill();ctx.strokeStyle='rgba(17,120,146,.65)';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+        ctx.fillStyle='rgba(12,112,138,.48)';sample.forEach(([z1,z2])=>{const x=mux+sx*z1,y=muy+sy*(rho*z1+Math.sqrt(1-rho*rho)*z2);ctx.beginPath();ctx.arc(px(x),py(y),3.1,0,2*Math.PI);ctx.fill();});
+        ctx.strokeStyle='#d85f3e';ctx.lineWidth=2.3;ctx.beginPath();ctx.moveTo(px(mux)-9,py(muy));ctx.lineTo(px(mux)+9,py(muy));ctx.moveTo(px(mux),py(muy)-9);ctx.lineTo(px(mux),py(muy)+9);ctx.stroke();
+        const direction=Math.abs(rho)<.1?'幾乎沒有線性關聯，雲團大致沿座標軸分散。':rho>0?'正相關：X 較大時，Y 也傾向較大。':'負相關：X 較大時，Y 傾向較小。';
+        const strength=Math.abs(rho)<.35?'形狀較圓。':Math.abs(rho)<.7?'雲團開始明顯傾斜。':'雲團接近細長的斜帶。';
+        section.querySelector('#bvn-insight').innerHTML=`<strong>現在看到什麼？</strong> 平均數把中心移到 (${mux.toFixed(1)}, ${muy.toFixed(1)})；σₓ=${sx.toFixed(1)}、σᵧ=${sy.toFixed(1)} 決定橫向與縱向的分散。ρ=${rho.toFixed(2)}：${direction} ${strength}`;
+      };
+      section.querySelectorAll('input').forEach(input=>input.addEventListener('input',draw));
+      section.querySelector('#bvn-reset').addEventListener('click',()=>{[['bvn-mux',0],['bvn-muy',0],['bvn-sx',1],['bvn-sy',1],['bvn-rho',0]].forEach(([id,val])=>section.querySelector(`#${id}`).value=val);draw();});
+      draw();
+    }
     function selectChapter(number,partId){const chapter=course.chapters.find(c=>c.number===number);if(!chapter||chapter.status==='planned')return;state.chapter=chapter;state.part=chapter.parts.find(p=>p.id===partId)||chapter.parts[0];const hash=`#${chapter.number}-${state.part.id}`;if(location.hash!==hash)history.pushState(null,'',hash);render();window.scrollTo({top:0,behavior:'auto'});toggleMenu(false);}
-    function render(){const c=state.chapter,p=state.part||c.parts[0];state.part=p;byId('courseTitle').textContent=course.courseTitle;byId('courseSubtitle').textContent=course.courseSubtitle;byId('courseDescription').textContent=course.courseDescription;byId('crumb').textContent=`${course.courseTitle}／第 ${c.number} 章`;byId('chapterNum').textContent=`CHAPTER ${c.number} · COURSE NOTES`;byId('chapterTitle').textContent=c.title;byId('chapterSummary').textContent=c.summary||'';byId('article').innerHTML=markdownToHtml(p.markdown);bindImageZoomTargets();state.sections=[...byId('article').querySelectorAll('h1')].slice(0,14).map(h=>({id:h.id,title:h.textContent}));renderNav();document.querySelectorAll('[data-chapter]').forEach(btn=>btn.setAttribute('aria-current',btn.dataset.chapter===c.number?'page':'false'));renderSideLinks(p);const heads=[...byId('article').querySelectorAll('h2,h3')];byId('toc').innerHTML=heads.slice(0,40).map(h=>`<a class="${h.tagName.toLowerCase()}" href="#${h.id}">${esc(h.textContent)}</a>`).join('')||'<p class="muted">尚無目錄</p>';byId('markComplete').textContent=completed.has(c.number)?'取消已讀':'標記已讀';setTimeout(()=>{renderMath();renderMermaid();},80);updateProgress();}
+    function render(){const c=state.chapter,p=state.part||c.parts[0];state.part=p;byId('courseTitle').textContent=course.courseTitle;byId('courseSubtitle').textContent=course.courseSubtitle;byId('courseDescription').textContent=course.courseDescription;byId('crumb').textContent=`${course.courseTitle}／第 ${c.number} 章`;byId('chapterNum').textContent=`CHAPTER ${c.number} · COURSE NOTES`;byId('chapterTitle').textContent=c.title;byId('chapterSummary').textContent=c.summary||'';byId('article').innerHTML=markdownToHtml(p.markdown);mountBivariateNormalExplorer();bindImageZoomTargets();state.sections=[...byId('article').querySelectorAll('h1')].slice(0,14).map(h=>({id:h.id,title:h.textContent}));renderNav();document.querySelectorAll('[data-chapter]').forEach(btn=>btn.setAttribute('aria-current',btn.dataset.chapter===c.number?'page':'false'));renderSideLinks(p);const heads=[...byId('article').querySelectorAll('h2,h3')];byId('toc').innerHTML=heads.slice(0,40).map(h=>`<a class="${h.tagName.toLowerCase()}" href="#${h.id}">${esc(h.textContent)}</a>`).join('')||'<p class="muted">尚無目錄</p>';byId('markComplete').textContent=completed.has(c.number)?'取消已讀':'標記已讀';setTimeout(()=>{renderMath();renderMermaid();},80);updateProgress();}
     function renderSideLinks(p){const make=(item,glyph)=>`<a class="external" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"><span class="glyph">${glyph}</span><span>${esc(item.title)}<br><small>在新分頁開啟</small></span></a>`;byId('videoList').innerHTML=(p.videos||[]).length?p.videos.map(v=>make(v,'▶')).join(''):'<p class="muted">此章已預留 YouTube／Facebook 影音位置。</p>';const resources=p.resources||[];byId('chapterResourceList').innerHTML=resources.length?resources.map(r=>make(r,'↗')).join(''):p.resourcePlaceholder?`<div class="resource-placeholder"><span class="glyph">＋</span><span>${esc(p.resourcePlaceholder)}</span></div>`:'<p class="muted">此章尚無補充網頁。</p>';}
     function renderMath(){const nodes=[...document.querySelectorAll('.math-render[data-tex]')].filter(node=>!node.dataset.typeset);if(!nodes.length||!window.MathJax?.typesetPromise)return;nodes.forEach(node=>{node.dataset.fallback=node.innerHTML;node.textContent=node.dataset.display==='true'?`\\[${node.dataset.tex}\\]`:`\\(${node.dataset.tex}\\)`;node.dataset.typeset='true';});window.MathJax.typesetPromise(nodes).catch(()=>nodes.forEach(node=>{node.innerHTML=node.dataset.fallback;delete node.dataset.typeset;}));}
     function openMediaZoom(content,title){const dialog=byId('mediaDialog'),container=byId('mediaDialogContent');container.replaceChildren(content);byId('mediaDialogTitle').textContent=title||'圖形放大檢視';if(!dialog.open)dialog.showModal();}
@@ -347,7 +413,7 @@
     readHash();applyFont();resourceCards();initSearch();render();
   })();
   </script>
-  <!-- Built 2026-09-08 22:17 · All chapter text is embedded for standalone reading. -->
+  <!-- Built 2026-10-10 09:01 · All chapter text is embedded for standalone reading. -->
 </body>
 </html>
 
